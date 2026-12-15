@@ -87,13 +87,16 @@ Application settings, configured agents, MCP servers, and workspaces are persist
 
 This project is licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
 
-## CI & Installable Release Packages
+## CI Build & Distributions
 
-GitHub Actions workflows are configured under `.github/workflows/`:
+GitHub Actions workflow `.github/workflows/build.yml` runs on `push` (`main`), `pull_request`, and manual `workflow_dispatch`:
 
-- **CI (`.github/workflows/ci.yml`)**: Automatically builds the Material Web frontend (Node.js 26) and runs `./gradlew :backend:check` (JDK 25) on every push to `main` and pull request.
-- **Release Packages (`.github/workflows/release.yml`)**: Triggered by pushing a version tag (`git tag v1.0.0 && git push --tags`) or manually via **Actions → Release Packages → Run workflow**. Uses JDK 25 `jlink` + `jpackage` to produce self-contained native installers (bundled minimal JDK 25 runtime, no local Java installation required):
-  - **Linux (x64)**: `.deb` (`sudo apt install ./acp-web-client_<ver>_amd64.deb`) & `.rpm` (`sudo dnf install ./acp-web-client-<ver>.x86_64.rpm`)
-  - **macOS (arm64)**: `.dmg` (`acp-web-client-<ver>-macos-arm64.dmg`)
-  - **Windows (x64)**: `.msi` (`acp-web-client-<ver>-windows-x64.msi`)
-  - **Portable**: `.zip` / `.tar` distributions + `SHA256SUMS.txt`
+- Builds the Material Web frontend on Node.js 26 (`npm ci && npm run build`)
+- Runs `./gradlew :backend:check :backend:distZip :backend:distTar` on JDK 25
+- Uploads `acp-web-client-<version>.zip`, `acp-web-client-<version>.tar`, and `SHA256SUMS.txt` as workflow artifacts
+
+After extracting either archive, start the application directly with:
+```bash
+./bin/acp-web-client          # Linux / macOS
+.\bin\acp-web-client.bat      # Windows
+```

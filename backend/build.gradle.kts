@@ -22,13 +22,6 @@ tasks.jar {
     archiveBaseName.set("acp-web-client")
 }
 
-tasks.register<Sync>("prepareJpackageInput") {
-    dependsOn(tasks.jar)
-    from(tasks.jar.flatMap { it.archiveFile })
-    from(configurations.runtimeClasspath)
-    into(layout.buildDirectory.dir("jpackage-input"))
-}
-
 dependencies {
     implementation(libs.acp.core)
     implementation(libs.acp.model)
