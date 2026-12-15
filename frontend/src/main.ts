@@ -46,9 +46,6 @@ const toastRoot = document.getElementById('toast-root')!;
 function renderNav(): void {
   const { activeTab, wsConnected } = store.state;
   navEl.innerHTML = `
-    <div class="nav-brand" title="${escapeHtml(t('app.subtitle'))}">
-      <div class="nav-brand-badge">ACP</div>
-    </div>
     <div class="nav-items">
       ${NAV_ITEMS.map(
         (item) => `

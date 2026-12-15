@@ -58,28 +58,6 @@ md-icon {
   z-index: 10;
 }
 
-.nav-brand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 12px;
-  gap: 4px;
-}
-
-.nav-brand-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-}
-
 .nav-items {
   display: flex;
   flex-direction: column;
@@ -738,7 +716,6 @@ md-dialog {
     border-top: 1px solid var(--md-sys-color-outline-variant);
     padding: 4px 8px;
   }
-  .nav-brand,
   .nav-footer {
     display: none;
   }
