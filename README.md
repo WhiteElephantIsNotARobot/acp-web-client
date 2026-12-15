@@ -86,3 +86,14 @@ Application settings, configured agents, MCP servers, and workspaces are persist
 ## License
 
 This project is licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
+
+## CI & Installable Release Packages
+
+GitHub Actions workflows are configured under `.github/workflows/`:
+
+- **CI (`.github/workflows/ci.yml`)**: Automatically builds the Material Web frontend (Node.js 26) and runs `./gradlew :backend:check` (JDK 25) on every push to `main` and pull request.
+- **Release Packages (`.github/workflows/release.yml`)**: Triggered by pushing a version tag (`git tag v1.0.0 && git push --tags`) or manually via **Actions → Release Packages → Run workflow**. Uses JDK 25 `jlink` + `jpackage` to produce self-contained native installers (bundled minimal JDK 25 runtime, no local Java installation required):
+  - **Linux (x64)**: `.deb` (`sudo apt install ./acp-web-client_<ver>_amd64.deb`) & `.rpm` (`sudo dnf install ./acp-web-client-<ver>.x86_64.rpm`)
+  - **macOS (arm64)**: `.dmg` (`acp-web-client-<ver>-macos-arm64.dmg`)
+  - **Windows (x64)**: `.msi` (`acp-web-client-<ver>-windows-x64.msi`)
+  - **Portable**: `.zip` / `.tar` distributions + `SHA256SUMS.txt`

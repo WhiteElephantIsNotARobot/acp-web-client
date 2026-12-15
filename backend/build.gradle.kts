@@ -4,12 +4,29 @@ plugins {
     application
 }
 
+version = (findProperty("appVersion")?.toString()?.removePrefix("v") ?: "1.0.0")
+
 kotlin {
     jvmToolchain(25)
 }
 
 application {
+    applicationName = "acp-web-client"
     mainClass.set("com.acpclient.ApplicationKt")
+    applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=ALL-UNNAMED",
+    )
+}
+
+tasks.jar {
+    archiveBaseName.set("acp-web-client")
+}
+
+tasks.register<Sync>("prepareJpackageInput") {
+    dependsOn(tasks.jar)
+    from(tasks.jar.flatMap { it.archiveFile })
+    from(configurations.runtimeClasspath)
+    into(layout.buildDirectory.dir("jpackage-input"))
 }
 
 dependencies {
