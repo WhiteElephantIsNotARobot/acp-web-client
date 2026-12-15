@@ -14,8 +14,6 @@ enum class ProtocolPreference {
 enum class AgentTransportType {
     STDIO,
     WEBSOCKET,
-    DEMO_V2,
-    DEMO_V1,
 }
 
 @Serializable

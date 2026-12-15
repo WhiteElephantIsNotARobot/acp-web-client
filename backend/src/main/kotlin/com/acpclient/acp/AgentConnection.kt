@@ -52,6 +52,7 @@ import com.agentclientprotocol.protocol.invoke
 import com.agentclientprotocol.protocol.setNotificationHandler
 import com.agentclientprotocol.rpc.ACPJson
 import com.agentclientprotocol.transport.StdioTransport
+import com.agentclientprotocol.transport.Transport
 import com.agentclientprotocol.transport.acpProtocolOnClientWebSocket
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
@@ -104,6 +105,7 @@ class AgentConnection(
     val config: AgentConfig,
     private val settings: AppSettings,
     private val onEvent: (WsEnvelope) -> Unit,
+    internal val customTransportFactory: ((CoroutineScope) -> Pair<Transport, Protocol>)? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -129,7 +131,7 @@ class AgentConnection(
     private var authStatus: AuthStatusDto? = null
 
     private var protocol: Protocol? = null
-    private var demoAgentProtocol: Protocol? = null
+    private var customPeerProtocol: Protocol? = null
     private var process: Process? = null
     private var httpClient: HttpClient? = null
     private var v1Client: V1Client? = null
@@ -172,48 +174,44 @@ class AgentConnection(
 
         try {
             val protoOptions = ProtocolOptions(requestTimeout = settings.requestTimeoutSeconds.seconds)
-            val proto = when (config.transport) {
-                AgentTransportType.STDIO -> {
-                    require(config.command.isNotBlank()) { "Agent command must not be blank for STDIO transport" }
-                    val pb = ProcessBuilder(listOf(config.command) + config.args)
-                    if (!config.cwd.isNullOrBlank()) pb.directory(File(config.cwd))
-                    val envMap = pb.environment()
-                    config.env.forEach { envMap[it.name] = it.value }
-                    val proc = pb.start()
-                    process = proc
-                    // Drain stderr asynchronously to prevent blocking
-                    scope.launch {
-                        proc.errorStream.bufferedReader().useLines { lines ->
-                            lines.forEach { line -> logger.debug { "[agent:${config.name}:stderr] $line" } }
+            val custom = customTransportFactory?.invoke(scope)
+            val proto = if (custom != null) {
+                customPeerProtocol = custom.second
+                Protocol(scope, custom.first, protoOptions)
+            } else {
+                when (config.transport) {
+                    AgentTransportType.STDIO -> {
+                        require(config.command.isNotBlank()) { "Agent command must not be blank for STDIO transport" }
+                        val pb = ProcessBuilder(listOf(config.command) + config.args)
+                        if (!config.cwd.isNullOrBlank()) pb.directory(File(config.cwd))
+                        val envMap = pb.environment()
+                        config.env.forEach { envMap[it.name] = it.value }
+                        val proc = pb.start()
+                        process = proc
+                        // Drain stderr asynchronously to prevent blocking
+                        scope.launch {
+                            proc.errorStream.bufferedReader().useLines { lines ->
+                                lines.forEach { line -> logger.debug { "[agent:${config.name}:stderr] $line" } }
+                            }
+                        }
+                        val transport = StdioTransport(
+                            parentScope = scope,
+                            ioDispatcher = Dispatchers.IO,
+                            input = proc.inputStream.asSource().buffered(),
+                            output = proc.outputStream.asSink().buffered(),
+                        )
+                        Protocol(scope, transport, protoOptions)
+                    }
+                    AgentTransportType.WEBSOCKET -> {
+                        require(config.url.isNotBlank()) { "Agent URL must not be blank for WebSocket transport" }
+                        val client = HttpClient(CIO) {
+                            install(WebSockets)
+                        }
+                        httpClient = client
+                        client.acpProtocolOnClientWebSocket(config.url, protoOptions) {
+                            config.headers.forEach { header(it.name, it.value) }
                         }
                     }
-                    val transport = StdioTransport(
-                        parentScope = scope,
-                        ioDispatcher = Dispatchers.IO,
-                        input = proc.inputStream.asSource().buffered(),
-                        output = proc.outputStream.asSink().buffered(),
-                    )
-                    Protocol(scope, transport, protoOptions)
-                }
-                AgentTransportType.WEBSOCKET -> {
-                    require(config.url.isNotBlank()) { "Agent URL must not be blank for WebSocket transport" }
-                    val client = HttpClient(CIO) {
-                        install(WebSockets)
-                    }
-                    httpClient = client
-                    client.acpProtocolOnClientWebSocket(config.url, protoOptions) {
-                        config.headers.forEach { header(it.name, it.value) }
-                    }
-                }
-                AgentTransportType.DEMO_V2 -> {
-                    val pair = scope.createInMemoryTransportPair()
-                    demoAgentProtocol = startDemoV2Agent(scope, pair.agent)
-                    Protocol(scope, pair.client, protoOptions)
-                }
-                AgentTransportType.DEMO_V1 -> {
-                    val pair = scope.createInMemoryTransportPair()
-                    demoAgentProtocol = startDemoV1Agent(scope, pair.agent)
-                    Protocol(scope, pair.client, protoOptions)
                 }
             }
             protocol = proto
@@ -346,11 +344,11 @@ class AgentConnection(
         sessionTrackers.clear()
 
         runCatching { protocol?.close() }
-        runCatching { demoAgentProtocol?.close() }
+        runCatching { customPeerProtocol?.close() }
         runCatching { process?.destroy() }
         runCatching { httpClient?.close() }
         protocol = null
-        demoAgentProtocol = null
+        customPeerProtocol = null
         process = null
         httpClient = null
         v1Client = null

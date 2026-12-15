@@ -5,7 +5,13 @@ import com.acpclient.acp.ConnectionStatus
 import com.acpclient.acp.ContentBlockDto
 import com.acpclient.acp.ElicitationAnswer
 import com.acpclient.acp.PermissionAnswer
+import com.acpclient.acp.createInMemoryTransportPair
+import com.acpclient.acp.startDemoV1Agent
+import com.acpclient.acp.startDemoV2Agent
+import com.acpclient.config.AgentConfig
+import com.acpclient.config.AgentTransportType
 import com.acpclient.config.ConfigRepository
+import com.acpclient.config.ProtocolPreference
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -26,14 +32,25 @@ class AcpClientIntegrationTest {
     @Test
     fun `test ACP v2 full lifecycle including permissions, elicitations, plans, tools, terminals, and auth`(@TempDir tmpDir: Path) = runBlocking {
         val repo = ConfigRepository(tmpDir.resolve("config.json"))
-        val manager = ConnectionManager(repo)
+        repo.saveAgent(
+            AgentConfig(
+                id = "test-v2",
+                name = "Test v2 Agent",
+                transport = AgentTransportType.STDIO,
+                protocolPreference = ProtocolPreference.V2,
+            ),
+        )
+        val manager = ConnectionManager(repo) { _, scope ->
+            val pair = scope.createInMemoryTransportPair()
+            pair.client to startDemoV2Agent(scope, pair.agent)
+        }
         try {
-            val snap = manager.connect("builtin-demo-v2")
+            val snap = manager.connect("test-v2")
             assertEquals(ConnectionStatus.CONNECTED, snap.status)
             assertEquals(2, snap.protocolVersion)
             assertTrue(snap.capabilities?.supportsAuthStatus == true)
 
-            val conn = manager.requireConnection("builtin-demo-v2")
+            val conn = manager.requireConnection("test-v2")
 
             // Auth status, logout, login
             val authStatus = conn.queryAuthStatus()
@@ -126,13 +143,24 @@ class AcpClientIntegrationTest {
     @Test
     fun `test ACP v1 negotiation and session lifecycle without fs or terminal`(@TempDir tmpDir: Path) = runBlocking {
         val repo = ConfigRepository(tmpDir.resolve("config.json"))
-        val manager = ConnectionManager(repo)
+        repo.saveAgent(
+            AgentConfig(
+                id = "test-v1",
+                name = "Test v1 Agent",
+                transport = AgentTransportType.STDIO,
+                protocolPreference = ProtocolPreference.V1,
+            ),
+        )
+        val manager = ConnectionManager(repo) { _, scope ->
+            val pair = scope.createInMemoryTransportPair()
+            pair.client to startDemoV1Agent(scope, pair.agent)
+        }
         try {
-            val snap = manager.connect("builtin-demo-v1")
+            val snap = manager.connect("test-v1")
             assertEquals(ConnectionStatus.CONNECTED, snap.status)
             assertEquals(1, snap.protocolVersion)
 
-            val conn = manager.requireConnection("builtin-demo-v1")
+            val conn = manager.requireConnection("test-v1")
             val session = conn.createSession(tmpDir.toString(), emptyList())
             assertEquals(1, session.protocolVersion)
             assertTrue(session.modes.isNotEmpty())
@@ -168,6 +196,6 @@ class AcpClientIntegrationTest {
 
         val configResp = client.get("/api/config")
         assertEquals(HttpStatusCode.OK, configResp.status)
-        assertTrue(configResp.bodyAsText().contains("builtin-demo-v2"))
+        assertTrue(configResp.bodyAsText().contains("Default Workspace"))
     }
 }

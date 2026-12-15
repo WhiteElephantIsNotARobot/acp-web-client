@@ -39,36 +39,19 @@ class ConfigRepository(
 
     private fun createDefaultData(): AppDataStore {
         val defaultCwd = Paths.get("").toAbsolutePath().toString()
-        val demoV2Id = "builtin-demo-v2"
-        val demoV1Id = "builtin-demo-v1"
         val defaultWorkspaceId = "default-workspace"
         return AppDataStore(
             settings = AppSettings(
                 activeWorkspaceId = defaultWorkspaceId,
             ),
-            agents = listOf(
-                AgentConfig(
-                    id = demoV2Id,
-                    name = "Built-in Demo Agent (ACP v2)",
-                    description = "In-process ACP v2 agent for testing prompts, tool calls, diffs, terminals, plans, permissions, elicitations, and config options.",
-                    transport = AgentTransportType.DEMO_V2,
-                    protocolPreference = ProtocolPreference.V2,
-                ),
-                AgentConfig(
-                    id = demoV1Id,
-                    name = "Built-in Demo Agent (ACP v1)",
-                    description = "In-process ACP v1 agent demonstrating v1 negotiation, modes, config options, plans, permissions, and elicitations (no fs/terminal).",
-                    transport = AgentTransportType.DEMO_V1,
-                    protocolPreference = ProtocolPreference.V1,
-                ),
-            ),
+            agents = emptyList(),
             mcpServers = emptyList(),
             workspaces = listOf(
                 WorkspaceConfig(
                     id = defaultWorkspaceId,
                     name = "Default Workspace",
                     cwd = defaultCwd,
-                    defaultAgentId = demoV2Id,
+                    defaultAgentId = null,
                 ),
             ),
         )

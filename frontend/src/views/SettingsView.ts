@@ -13,7 +13,6 @@ export function renderSettingsView(container: HTMLElement): void {
     <div class="page-header">
       <div>
         <h1 class="page-title">${escapeHtml(t('settings.title'))}</h1>
-        <p class="page-subtitle">${escapeHtml(t('settings.subtitle'))}</p>
       </div>
     </div>
 
@@ -92,10 +91,6 @@ export function renderSettingsView(container: HTMLElement): void {
         </div>
       </div>
 
-      <div class="md-card">
-        <h3 class="md-card-title">${escapeHtml(t('settings.v1Restriction'))}</h3>
-        <p class="muted" style="margin:0">${escapeHtml(t('settings.v1RestrictionDesc'))}</p>
-      </div>
     </div>
   `;
 

@@ -47,7 +47,7 @@ export const enMessages: MessageDictionary = {
   'chat.fork': 'Fork',
   'chat.resume': 'Resume',
   'chat.resumeReplay': 'Resume (Replay from start)',
-  'chat.loadV1': 'Load (v1)',
+  'chat.loadV1': 'Load',
   'chat.send': 'Send',
   'chat.stop': 'Stop',
   'chat.placeholder': 'Type a message or /command… (Ctrl+Enter to send)',
@@ -91,7 +91,6 @@ export const enMessages: MessageDictionary = {
 
   // Agents
   'agents.title': 'ACP Agents',
-  'agents.subtitle': 'Configure local stdio, WebSocket, or built-in loopback ACP v1/v2 agents.',
   'agents.add': 'Add Agent',
   'agents.edit': 'Edit Agent',
   'agents.connect': 'Connect',
@@ -119,21 +118,17 @@ export const enMessages: MessageDictionary = {
   'agents.providerId': 'Provider ID',
   'agents.apiType': 'API Protocol',
   'agents.baseUrl': 'Base URL',
-  'agents.noFsTerminalNote': 'ACP v1 fs/* and terminal/* client methods are intentionally disabled.',
 
   // MCP
   'mcp.title': 'MCP Servers',
-  'mcp.subtitle': 'Model Context Protocol servers forwarded to ACP agents when creating or resuming sessions.',
   'mcp.add': 'Add MCP Server',
   'mcp.edit': 'Edit MCP Server',
   'mcp.name': 'Server Name',
   'mcp.transport': 'Transport',
-  'mcp.sseHint': 'SSE transport is only forwarded to ACP v1 agents (removed in ACP v2).',
   'mcp.empty': 'No MCP servers configured yet.',
 
   // Workspaces
   'workspaces.title': 'Workspaces',
-  'workspaces.subtitle': 'Manage working directories, additional directories, default agents, and per-workspace MCP bindings.',
   'workspaces.add': 'Add Workspace',
   'workspaces.edit': 'Edit Workspace',
   'workspaces.active': 'Active Workspace',
@@ -146,7 +141,6 @@ export const enMessages: MessageDictionary = {
 
   // Settings
   'settings.title': 'Application Settings',
-  'settings.subtitle': 'Appearance, language, protocol negotiation, and client capabilities.',
   'settings.appearance': 'Appearance & Material You',
   'settings.language': 'Interface Language',
   'settings.themeMode': 'Theme Mode',
@@ -159,9 +153,6 @@ export const enMessages: MessageDictionary = {
   'settings.timeout': 'RPC Request Timeout (seconds)',
   'settings.elicitationForm': 'Advertise Form Elicitation Capability',
   'settings.elicitationUrl': 'Advertise URL Elicitation Capability',
-  'settings.v1Restriction': 'ACP v1 Client Policy',
-  'settings.v1RestrictionDesc':
-    'Per specification requirements, this client implements all ACP v2 client methods (session/update, session/request_permission, elicitation/create, elicitation/complete, auth/status_update) and intentionally omits ACP v1 fs/* and terminal/* client methods.',
   'settings.saved': 'Settings saved',
 };
 

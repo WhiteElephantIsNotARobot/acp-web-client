@@ -26,7 +26,7 @@ function formatKeyValues(entries: { name: string; value: string }[], sep: '=' | 
 function renderCaps(caps: CapabilitiesDto): string {
   const items: [string, boolean][] = [
     ['session/list', caps.supportsSessionList],
-    ['session/load (v1)', caps.supportsSessionLoad],
+    ['session/load', caps.supportsSessionLoad],
     ['session/resume', caps.supportsSessionResume],
     ['session/fork', caps.supportsSessionFork],
     ['session/close', caps.supportsSessionClose],
@@ -55,17 +55,11 @@ export function renderAgentsView(container: HTMLElement): void {
     <div class="page-header">
       <div>
         <h1 class="page-title">${escapeHtml(t('agents.title'))}</h1>
-        <p class="page-subtitle">${escapeHtml(t('agents.subtitle'))}</p>
       </div>
       <md-filled-button id="btn-add-agent">
         <md-icon slot="icon">add</md-icon>
         ${escapeHtml(t('agents.add'))}
       </md-filled-button>
-    </div>
-
-    <div class="notice-banner" style="margin-bottom:16px">
-      <md-icon style="font-size:20px">verified_user</md-icon>
-      <div>${escapeHtml(t('agents.noFsTerminalNote'))}</div>
     </div>
 
     <div class="card-grid">
@@ -423,7 +417,7 @@ function renderAgentEditorDialog(a: Partial<AgentConfig>): string {
           <div class="field-group">
             <label class="field-label">${escapeHtml(t('agents.transport'))}</label>
             <select id="ag-transport" class="native-select">
-              ${(['STDIO', 'WEBSOCKET', 'DEMO_V2', 'DEMO_V1'] as AgentTransportType[])
+              ${(['STDIO', 'WEBSOCKET'] as AgentTransportType[])
                 .map((opt) => `<option value="${opt}" ${opt === tr ? 'selected' : ''}>${opt}</option>`)
                 .join('')}
             </select>

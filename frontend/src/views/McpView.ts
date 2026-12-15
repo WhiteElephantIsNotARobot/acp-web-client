@@ -29,7 +29,6 @@ export function renderMcpView(container: HTMLElement): void {
     <div class="page-header">
       <div>
         <h1 class="page-title">${escapeHtml(t('mcp.title'))}</h1>
-        <p class="page-subtitle">${escapeHtml(t('mcp.subtitle'))}</p>
       </div>
       <md-filled-button id="btn-add-mcp">
         <md-icon slot="icon">add</md-icon>
@@ -50,7 +49,7 @@ export function renderMcpView(container: HTMLElement): void {
                     <h3 class="md-card-title">${escapeHtml(s.name)}</h3>
                     <div class="row" style="margin-top:4px">
                       <span class="badge mono">${escapeHtml(s.transport)}</span>
-                      ${s.transport === 'SSE' ? '<span class="badge tertiary">v1 only</span>' : ''}
+                      
                     </div>
                   </div>
                   <md-switch class="mcp-toggle" data-id="${escapeHtml(s.id)}" ${s.enabled ? 'selected' : ''}></md-switch>
@@ -183,7 +182,7 @@ function renderMcpDialog(s: Partial<McpServerConfig>): string {
           </div>
         </div>
 
-        ${tr === 'SSE' ? `<div class="muted" style="font-size:12.5px">${escapeHtml(t('mcp.sseHint'))}</div>` : ''}
+        
 
         ${
           tr === 'STDIO'

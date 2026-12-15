@@ -1,6 +1,10 @@
 package com.acpclient.acp
 
+import com.acpclient.config.AgentConfig
 import com.acpclient.config.ConfigRepository
+import com.agentclientprotocol.protocol.Protocol
+import com.agentclientprotocol.transport.Transport
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -8,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class ConnectionManager(
     private val configRepo: ConfigRepository,
+    internal val transportFactoryOverride: ((AgentConfig, CoroutineScope) -> Pair<Transport, Protocol>?)? = null,
 ) {
     private val connections = ConcurrentHashMap<String, AgentConnection>()
     private val _events = MutableSharedFlow<WsEnvelope>(extraBufferCapacity = 256)
@@ -31,10 +36,14 @@ class ConnectionManager(
     suspend fun connect(agentId: String): ConnectionSnapshotDto {
         val agentConfig = configRepo.getAgent(agentId) ?: error("Agent configuration '$agentId' not found")
         connections.remove(agentId)?.dispose()
+        val customFactory = transportFactoryOverride?.let { override ->
+            { scope: CoroutineScope -> override(agentConfig, scope) ?: error("No custom transport for ${agentConfig.id}") }
+        }
         val conn = AgentConnection(
             config = agentConfig,
             settings = configRepo.getSettings(),
             onEvent = { event -> _events.tryEmit(event) },
+            customTransportFactory = customFactory,
         )
         connections[agentId] = conn
         return conn.connect()

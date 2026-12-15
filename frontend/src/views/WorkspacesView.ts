@@ -14,7 +14,6 @@ export function renderWorkspacesView(container: HTMLElement): void {
     <div class="page-header">
       <div>
         <h1 class="page-title">${escapeHtml(t('workspaces.title'))}</h1>
-        <p class="page-subtitle">${escapeHtml(t('workspaces.subtitle'))}</p>
       </div>
       <md-filled-button id="btn-add-ws">
         <md-icon slot="icon">create_new_folder</md-icon>

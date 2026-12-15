@@ -17,7 +17,6 @@ A full-featured web application implementing the **Agent Client Protocol (ACP) C
   - Providers: `providers/list`, `providers/set`, `providers/disable`
   - Sessions: `session/new`, `session/load` (v1), `session/resume` (v1 & v2 with `replayFrom`), `session/fork`, `session/list`, `session/delete`, `session/close`, `session/set_title`
   - Configuration & Prompting: `session/set_config_option` (select & boolean), `session/set_mode` (v1), `session/set_model` (v1), `session/prompt` (text, images, embedded resources, resource links), `session/cancel`, `tool_call/cancel` (v2), `terminal/cancel` (v2)
-- **Built-in Loopback Demo Agents**: Includes in-process **ACP v2 Demo Agent** and **ACP v1 Demo Agent** so you can test permissions, form/URL elicitations, plans, diffs, agent-owned terminals, and v1/v2 negotiation out of the box.
 - **Material Design 3 WebUI**: Built with `@material/web` and `@material/material-color-utilities` (dynamic Material You seed color palettes, tonal surface containers, adaptive Navigation Rail, Light/Dark/System modes).
 - **Full Management Suite**: Conversations, Session Manager, Agent Config & Capability Inspector, MCP Server Manager (Stdio / HTTP / SSE), Workspace Manager (`cwd`, `additionalDirectories`, default agent, MCP bindings), and Application Settings.
 

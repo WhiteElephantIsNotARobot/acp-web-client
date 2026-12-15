@@ -1,5 +1,5 @@
 export type ProtocolPreference = 'AUTO' | 'V2' | 'V1';
-export type AgentTransportType = 'STDIO' | 'WEBSOCKET' | 'DEMO_V2' | 'DEMO_V1';
+export type AgentTransportType = 'STDIO' | 'WEBSOCKET';
 export type McpTransportType = 'STDIO' | 'HTTP' | 'SSE';
 export type ThemeMode = 'SYSTEM' | 'LIGHT' | 'DARK';
 export type ConnectionStatus = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'ERROR';

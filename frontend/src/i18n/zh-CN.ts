@@ -47,7 +47,7 @@ export const zhCNMessages: MessageDictionary = {
   'chat.fork': '分支 (Fork)',
   'chat.resume': '恢复 (Resume)',
   'chat.resumeReplay': '恢复并重放历史',
-  'chat.loadV1': '加载 (v1)',
+  'chat.loadV1': '加载',
   'chat.send': '发送',
   'chat.stop': '停止',
   'chat.placeholder': '输入消息或 /斜杠命令…（Ctrl+Enter 发送）',
@@ -91,7 +91,6 @@ export const zhCNMessages: MessageDictionary = {
 
   // Agents
   'agents.title': 'ACP Agent 管理',
-  'agents.subtitle': '配置本地 Stdio、WebSocket 或内置回环 ACP v1/v2 Agent。',
   'agents.add': '新增 Agent',
   'agents.edit': '编辑 Agent',
   'agents.connect': '连接',
@@ -119,21 +118,17 @@ export const zhCNMessages: MessageDictionary = {
   'agents.providerId': '提供商 ID',
   'agents.apiType': 'API 协议类型',
   'agents.baseUrl': '接口基础 URL',
-  'agents.noFsTerminalNote': 'ACP v1 的 fs/* 与 terminal/* 客户端方法已按要求禁用。',
 
   // MCP
   'mcp.title': 'MCP 服务器配置',
-  'mcp.subtitle': '管理在创建或恢复会话时传递给 ACP Agent 的 Model Context Protocol 服务器。',
   'mcp.add': '新增 MCP 服务器',
   'mcp.edit': '编辑 MCP 服务器',
   'mcp.name': '服务器名称',
   'mcp.transport': '传输协议',
-  'mcp.sseHint': 'SSE 传输仅对 ACP v1 Agent 生效（ACP v2 已移除 SSE）。',
   'mcp.empty': '尚未配置任何 MCP 服务器。',
 
   // Workspaces
   'workspaces.title': '工作区管理',
-  'workspaces.subtitle': '管理主工作目录 (cwd)、附加目录 (additionalDirectories)、默认 Agent 与 MCP 绑定。',
   'workspaces.add': '新增工作区',
   'workspaces.edit': '编辑工作区',
   'workspaces.active': '当前活动工作区',
@@ -146,7 +141,6 @@ export const zhCNMessages: MessageDictionary = {
 
   // Settings
   'settings.title': '应用设置',
-  'settings.subtitle': '外观主题、界面语言、协议协商与客户端能力配置。',
   'settings.appearance': '外观与 Material You 配色',
   'settings.language': '界面语言',
   'settings.themeMode': '明暗模式',
@@ -159,9 +153,6 @@ export const zhCNMessages: MessageDictionary = {
   'settings.timeout': 'RPC 请求超时（秒）',
   'settings.elicitationForm': '声明 Form Elicitation 能力',
   'settings.elicitationUrl': '声明 URL Elicitation 能力',
-  'settings.v1Restriction': 'ACP v1 客户端策略',
-  'settings.v1RestrictionDesc':
-    '本客户端完整实现 ACP v2 所有客户端方法（session/update、session/request_permission、elicitation/create、elicitation/complete、auth/status_update），并按规范要求不实现 ACP v1 的 fs/* 与 terminal/* 客户端方法。',
   'settings.saved': '设置已保存',
 };
 
