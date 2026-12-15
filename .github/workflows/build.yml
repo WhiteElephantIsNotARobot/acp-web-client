@@ -51,18 +51,28 @@ jobs:
             -PappVersion="${{ inputs.version || '1.0.0' }}" \
             --no-daemon
 
-      - name: Generate SHA256SUMS.txt
+      - name: Generate per-archive SHA-256 checksums
         working-directory: backend/build/distributions
         run: |
-          sha256sum *.zip *.tar > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          for f in *.zip *.tar; do
+            sha256sum "$f" > "${f}.sha256"
+            cat "${f}.sha256"
+          done
 
-      - name: Upload distribution artifacts
+      - name: Upload distZip artifact
         uses: actions/upload-artifact@v7
         with:
-          name: acp-web-client-dist
+          name: acp-web-client-dist-zip
           path: |
             backend/build/distributions/*.zip
+            backend/build/distributions/*.zip.sha256
+          retention-days: 30
+
+      - name: Upload distTar artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: acp-web-client-dist-tar
+          path: |
             backend/build/distributions/*.tar
-            backend/build/distributions/SHA256SUMS.txt
+            backend/build/distributions/*.tar.sha256
           retention-days: 30
