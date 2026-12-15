@@ -1,5 +1,5 @@
 import { api } from '../api/client';
-import type { ContentBlockDto, PlanDto, SessionStateDto, TerminalDto, ToolCallDto } from '../api/types';
+import type { AvailableCommandDto, ContentBlockDto, PlanDto, SessionStateDto, TerminalDto, ToolCallDto } from '../api/types';
 import { t } from '../i18n';
 import { sessionKey, store } from '../state/store';
 import { escapeHtml, renderMarkdown } from '../utils/markdown';
@@ -9,6 +9,31 @@ let draftText = '';
 let draftAttachments: ContentBlockDto[] = [];
 let selectedAgentForNewSession = '';
 let showAttachResourceForm = false;
+let slashActiveIndex = 0;
+let slashDismissed = false;
+
+function getSlashMatch(text: string, caret: number): { query: string; end: number } | null {
+  const before = text.slice(0, caret);
+  const m = before.match(/^\/([^\s]*)$/);
+  if (!m) return null;
+  let end = caret;
+  while (end < text.length && !/\s/.test(text[end])) {
+    end++;
+  }
+  return { query: m[1].toLowerCase(), end };
+}
+
+function filterSlashCommands(commands: AvailableCommandDto[], query: string): AvailableCommandDto[] {
+  if (!query) return commands;
+  const prefix: AvailableCommandDto[] = [];
+  const contains: AvailableCommandDto[] = [];
+  for (const cmd of commands) {
+    const lower = cmd.name.toLowerCase();
+    if (lower.startsWith(query)) prefix.push(cmd);
+    else if (lower.includes(query)) contains.push(cmd);
+  }
+  return [...prefix, ...contains];
+}
 
 function formatDiffLines(diff: string): string {
   return diff
@@ -476,18 +501,7 @@ export function renderChatView(container: HTMLElement): void {
     });
   });
 
-  // Slash command chips
-  container.querySelectorAll<HTMLElement>('.cmd-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const cmd = `/${chip.dataset.cmd!} `;
-      draftText = cmd;
-      const ta = container.querySelector<HTMLTextAreaElement>('#prompt-input');
-      if (ta) {
-        ta.value = cmd;
-        ta.focus();
-      }
-    });
-  });
+
 
   // Attachments
   container.querySelector('#btn-attach-image')?.addEventListener('click', () => {
@@ -532,14 +546,136 @@ export function renderChatView(container: HTMLElement): void {
     });
   });
 
-  // Composer send / cancel
+  // Composer send / cancel & slash command popup
   const textarea = container.querySelector<HTMLTextAreaElement>('#prompt-input');
+  const slashMenu = container.querySelector<HTMLElement>('#slash-menu');
   if (textarea) {
     textarea.value = draftText;
+
+    let currentSlashMatches: AvailableCommandDto[] = [];
+
+    const hideSlashMenu = () => {
+      currentSlashMatches = [];
+      if (slashMenu) {
+        slashMenu.hidden = true;
+        slashMenu.innerHTML = '';
+      }
+    };
+
+    const applySlashCommand = (cmd: AvailableCommandDto) => {
+      const caret = textarea.selectionStart ?? textarea.value.length;
+      const match = getSlashMatch(textarea.value, caret);
+      const tail = match ? textarea.value.slice(match.end) : '';
+      const prefix = `/${cmd.name}${tail.startsWith(' ') ? '' : ' '}`;
+      const nextValue = prefix + tail;
+      textarea.value = nextValue;
+      draftText = nextValue;
+      const nextCaret = `/${cmd.name} `.length;
+      textarea.focus();
+      textarea.setSelectionRange(nextCaret, nextCaret);
+      slashDismissed = false;
+      hideSlashMenu();
+    };
+
+    const renderSlashMenu = () => {
+      if (!slashMenu || currentSession.availableCommands.length === 0 || slashDismissed) {
+        hideSlashMenu();
+        return;
+      }
+      const caret = textarea.selectionStart ?? textarea.value.length;
+      const match = getSlashMatch(textarea.value, caret);
+      if (!match) {
+        hideSlashMenu();
+        return;
+      }
+      const matches = filterSlashCommands(currentSession.availableCommands, match.query);
+      if (matches.length === 0) {
+        hideSlashMenu();
+        return;
+      }
+      currentSlashMatches = matches;
+      if (slashActiveIndex >= matches.length) slashActiveIndex = 0;
+      if (slashActiveIndex < 0) slashActiveIndex = matches.length - 1;
+
+      slashMenu.innerHTML = matches
+        .map(
+          (cmd, idx) => `
+          <button type="button" class="slash-item ${idx === slashActiveIndex ? 'active' : ''}" role="option" aria-selected="${idx === slashActiveIndex}" data-idx="${idx}">
+            <span class="slash-item-main">
+              <span class="slash-item-name mono">/${escapeHtml(cmd.name)}</span>
+              ${cmd.inputHint ? `<span class="slash-item-hint mono muted">${escapeHtml(cmd.inputHint)}</span>` : ''}
+            </span>
+            ${cmd.description ? `<span class="slash-item-desc muted">${escapeHtml(cmd.description)}</span>` : ''}
+          </button>`,
+        )
+        .join('');
+      slashMenu.hidden = false;
+
+      slashMenu.querySelectorAll<HTMLElement>('.slash-item').forEach((item) => {
+        item.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          const idx = Number(item.dataset.idx);
+          const cmd = currentSlashMatches[idx];
+          if (cmd) applySlashCommand(cmd);
+        });
+        item.addEventListener('mouseenter', () => {
+          const idx = Number(item.dataset.idx);
+          if (idx !== slashActiveIndex) {
+            slashActiveIndex = idx;
+            slashMenu.querySelectorAll<HTMLElement>('.slash-item').forEach((el, i) => {
+              el.classList.toggle('active', i === slashActiveIndex);
+              el.setAttribute('aria-selected', String(i === slashActiveIndex));
+            });
+          }
+        });
+      });
+
+      slashMenu.querySelector<HTMLElement>('.slash-item.active')?.scrollIntoView({ block: 'nearest' });
+    };
+
     textarea.addEventListener('input', () => {
       draftText = textarea.value;
+      slashDismissed = false;
+      slashActiveIndex = 0;
+      renderSlashMenu();
     });
+
+    textarea.addEventListener('click', () => {
+      if (!slashDismissed) renderSlashMenu();
+    });
+
+    textarea.addEventListener('blur', () => {
+      hideSlashMenu();
+    });
+
     textarea.addEventListener('keydown', (ev) => {
+      if (ev.isComposing) return;
+      if (slashMenu && !slashMenu.hidden && currentSlashMatches.length > 0) {
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          slashActiveIndex = (slashActiveIndex + 1) % currentSlashMatches.length;
+          renderSlashMenu();
+          return;
+        }
+        if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          slashActiveIndex = (slashActiveIndex - 1 + currentSlashMatches.length) % currentSlashMatches.length;
+          renderSlashMenu();
+          return;
+        }
+        if ((ev.key === 'Enter' && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) || ev.key === 'Tab') {
+          ev.preventDefault();
+          const cmd = currentSlashMatches[slashActiveIndex];
+          if (cmd) applySlashCommand(cmd);
+          return;
+        }
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          slashDismissed = true;
+          hideSlashMenu();
+          return;
+        }
+      }
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
         ev.preventDefault();
         void sendCurrentPrompt(currentSession, container);
@@ -569,6 +705,8 @@ async function sendCurrentPrompt(sess: SessionStateDto, container: HTMLElement):
 
   draftText = '';
   draftAttachments = [];
+  slashActiveIndex = 0;
+  slashDismissed = false;
   renderChatView(container);
 
   try {
@@ -763,18 +901,6 @@ function renderActiveSession(sess: SessionStateDto, agentName: string, canFork: 
     </div>
 
     <div class="composer">
-      ${
-        sess.availableCommands.length > 0
-          ? `<div class="row">
-              ${sess.availableCommands
-                .map(
-                  (c) =>
-                    `<md-suggestion-chip class="cmd-chip" data-cmd="${escapeHtml(c.name)}" label="/${escapeHtml(c.name)}" title="${escapeHtml(c.description)}"></md-suggestion-chip>`,
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
 
       ${
         draftAttachments.length > 0
@@ -810,7 +936,10 @@ function renderActiveSession(sess: SessionStateDto, agentName: string, canFork: 
         <input type="file" id="image-file-input" accept="image/*" style="display:none" />
         <md-icon-button id="btn-attach-image" title="${escapeHtml(t('chat.attachImage'))}"><md-icon>image</md-icon></md-icon-button>
         <md-icon-button id="btn-attach-text" title="${escapeHtml(t('chat.attachText'))}"><md-icon>note_add</md-icon></md-icon-button>
-        <textarea id="prompt-input" class="composer-textarea" placeholder="${escapeHtml(t('chat.placeholder'))}"></textarea>
+        <div class="composer-input-wrap">
+          <div id="slash-menu" class="slash-menu" role="listbox" hidden></div>
+          <textarea id="prompt-input" class="composer-textarea" placeholder="${escapeHtml(t('chat.placeholder'))}"></textarea>
+        </div>
         ${
           sess.state === 'running'
             ? `<md-filled-tonal-button id="btn-cancel-prompt"><md-icon slot="icon">stop</md-icon>${escapeHtml(t('chat.stop'))}</md-filled-tonal-button>`
