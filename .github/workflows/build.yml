@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    name: Build & Package (distZip / distTar)
+    name: Build & Package (tar.gz)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -45,34 +45,25 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Test and package distZip / distTar
+      - name: Test and package tar.gz
         run: |
-          ./gradlew :backend:check :backend:distZip :backend:distTar \
+          ./gradlew :backend:check :backend:distTar \
             -PappVersion="${{ inputs.version || '1.0.0' }}" \
             --no-daemon
 
-      - name: Generate per-archive SHA-256 checksums
+      - name: Generate SHA-256 checksum
         working-directory: backend/build/distributions
         run: |
-          for f in *.zip *.tar; do
+          for f in *.tar.gz; do
             sha256sum "$f" > "${f}.sha256"
             cat "${f}.sha256"
           done
 
-      - name: Upload distZip artifact
+      - name: Upload tar.gz artifact
         uses: actions/upload-artifact@v7
         with:
-          name: acp-web-client-dist-zip
+          name: acp-web-client-dist
           path: |
-            backend/build/distributions/*.zip
-            backend/build/distributions/*.zip.sha256
-          retention-days: 30
-
-      - name: Upload distTar artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: acp-web-client-dist-tar
-          path: |
-            backend/build/distributions/*.tar
-            backend/build/distributions/*.tar.sha256
+            backend/build/distributions/*.tar.gz
+            backend/build/distributions/*.tar.gz.sha256
           retention-days: 30

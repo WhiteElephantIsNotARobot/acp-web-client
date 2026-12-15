@@ -22,6 +22,11 @@ tasks.jar {
     archiveBaseName.set("acp-web-client")
 }
 
+tasks.distTar {
+    compression = Compression.GZIP
+    archiveExtension.set("tar.gz")
+}
+
 dependencies {
     implementation(libs.acp.core)
     implementation(libs.acp.model)
